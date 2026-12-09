@@ -1,21 +1,32 @@
 {
-  "name": "@kontakt/mcp-server",
+  "name": "kontakt-mcp",
   "version": "0.1.0",
-  "description": "Official Model Context Protocol (MCP) server for the Kontakt Customer Engagement & WhatsApp AI API (usekontakt.com)",
+  "description": "Official Model Context Protocol (MCP) server for Kontakt (usekontakt.com) - WhatsApp Cloud API (0% markup), OTP templates, Africa SMS Sender IDs, event journeys, and AI agents",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
     "kontakt-mcp": "dist/index.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "kontakt",
+    "usekontakt",
     "whatsapp-cloud-api",
     "whatsapp-business-api",
     "whatsapp-otp",
@@ -23,12 +34,16 @@
     "customer-engagement",
     "ai-agents"
   ],
+  "author": "Route Communications Limited (https://usekontakt.com)",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/ASB-Engineering/kontakt-mcp.git"
   },
   "homepage": "https://usekontakt.com",
+  "bugs": {
+    "url": "https://github.com/ASB-Engineering/kontakt-mcp/issues"
+  },
   "engines": {
     "node": ">=18.0.0"
   },

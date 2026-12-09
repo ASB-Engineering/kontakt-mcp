@@ -1,0 +1,25 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - kontaktApiKey
+    properties:
+      kontaktApiKey:
+        type: string
+        title: Kontakt API Key
+        description: Public API key generated in Kontakt Settings -> API Keys (pk_live_...)
+      kontaktApiBaseUrl:
+        type: string
+        title: Kontakt API Base URL
+        default: https://api.usekontakt.com/v1
+        description: Optional base URL override for Kontakt /v1 API
+  commandFunction: |-
+    (config) => ({
+      command: "node",
+      args: ["dist/index.js"],
+      env: {
+        KONTAKT_API_KEY: config.kontaktApiKey,
+        ...(config.kontaktApiBaseUrl ? { KONTAKT_API_BASE_URL: config.kontaktApiBaseUrl } : {})
+      }
+    })

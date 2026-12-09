@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.ASB-Engineering/kontakt-mcp",
+  "description": "Official MCP server for Kontakt (usekontakt.com): WhatsApp Cloud API (0% markup), OTP templates, SMS Sender IDs, journeys, and AI agents.",
+  "repository": {
+    "url": "https://github.com/ASB-Engineering/kontakt-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registry_type": "npm",
+      "identifier": "kontakt-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environment_variables": [
+        {
+          "name": "KONTAKT_API_KEY",
+          "description": "Kontakt public API key (Settings -> API Keys)",
+          "is_required": true,
+          "is_secret": true
+        },
+        {
+          "name": "KONTAKT_API_BASE_URL",
+          "description": "Kontakt API base URL (defaults to https://api.usekontakt.com/v1)",
+          "is_required": false,
+          "is_secret": false
+        }
+      ]
+    }
+  ]
+}
