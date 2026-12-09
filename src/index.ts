@@ -105,6 +105,43 @@ server.tool(
 );
 
 server.tool(
+  "kontakt_create_template",
+  "Create a WhatsApp, SMS, or email message template (POST /v1/templates). For WhatsApp templates, provide category (marketing, utility, authentication), body with {{1}}/{{2}} placeholders, samples for each variable, and optionally set submit: true to submit directly to Meta/360dialog/Infobip for approval.",
+  {
+    name: z.string().min(3).max(128).describe("Template name (lowercase letters, numbers, underscores recommended for WhatsApp)"),
+    channel: z.enum(["whatsapp", "sms", "email"]).optional().default("whatsapp"),
+    category: z.enum(["marketing", "utility", "authentication"]).optional().describe("Required for WhatsApp templates"),
+    language: z.string().optional().default("en").describe("Language code, e.g. en, en_US, en_GB"),
+    body: z.string().min(1).describe("Message body text, e.g. 'Hi {{1}}, your order {{2}} shipped.'"),
+    samples: z.array(z.string()).optional().describe("Ordered sample values for {{1}}, {{2}}, ... (required by Meta for approval)"),
+    header: z.union([z.string(), z.record(z.unknown())]).optional().describe("Optional text header string or media header object { type: 'image'|'video'|'document', url }"),
+    footer: z.string().max(60).optional().describe("Optional footer text (no variables allowed)"),
+    buttons: z.array(z.record(z.unknown())).optional().describe("Optional up to 3 buttons (quick_reply, url, phone, copy_code, flow)"),
+    subject: z.string().optional().describe("Email subject line when channel is email"),
+    submit: z.boolean().optional().default(false).describe("When true for WhatsApp, submits immediately to Meta/provider for approval"),
+    connection_id: z.string().uuid().optional().describe("Optional WhatsApp connection UUID when workspace has multiple numbers"),
+  },
+  async (args) => asToolResult(await kontaktRequest("POST", "/templates", args)),
+);
+
+server.tool(
+  "kontakt_submit_template",
+  "Submit an existing draft or rejected WhatsApp template to Meta / 360dialog / Infobip for approval (POST /v1/templates/{id}/submit).",
+  {
+    template_id: z.string().uuid().describe("Template UUID from kontakt_create_template or kontakt_list_templates"),
+    connection_id: z.string().uuid().optional().describe("Optional WhatsApp connection UUID"),
+  },
+  async ({ template_id, connection_id }) =>
+    asToolResult(
+      await kontaktRequest(
+        "POST",
+        `/templates/${encodeURIComponent(template_id)}/submit`,
+        connection_id ? { connection_id } : {},
+      ),
+    ),
+);
+
+server.tool(
   "kontakt_search_customers",
   "Look up a customer by ID (returning full profile, tags, consent, and recent events) or search customers by phone, email, user_id, or free-text query (GET /v1/customers or GET /v1/customers/{id}).",
   {
@@ -163,6 +200,36 @@ server.tool(
     is_active: z.boolean().optional(),
   },
   async (args) => asToolResult(await kontaktRequest("POST", "/ai/agents", args)),
+);
+
+server.tool(
+  "kontakt_upsert_skill",
+  "Create or update a reusable AI agent skill (SOP/procedure markdown, permitted HTTP tools, knowledge sources) and mount or unmount it on workspace AI agents by slug (POST /v1/ai/skills). Pass list_only: true to list existing skills.",
+  {
+    list_only: z.boolean().optional().describe("If true, lists existing skills and their mounted agents via GET /v1/ai/skills"),
+    agent_slug_filter: z.string().optional().describe("Optional filter when list_only is true to show skills mounted on one agent"),
+    name: z.string().optional().describe("Human-readable skill name (required when creating)"),
+    slug: z.string().optional().describe("Unique skill slug for upsert (auto-generated from name if omitted)"),
+    description: z.string().optional().describe("When this skill should be triggered and what it achieves (required when creating)"),
+    procedure_markdown: z.string().optional().describe("Step-by-step instructions / SOP the agent follows when running this skill (required when creating)"),
+    type: z.enum(["conversational", "action", "background"]).optional(),
+    auth_tier: z.enum(["public", "authenticated", "verified"]).optional(),
+    permitted_tools: z.array(z.string()).optional().describe("Slugs of custom or platform tools this skill may invoke"),
+    knowledge_source_ids: z.array(z.string().uuid()).optional().describe("Optional knowledge source UUIDs scoped to this skill"),
+    agent_slugs: z.array(z.string()).optional().describe("Agent slugs to mount this skill onto, e.g. [\"order-support\"]"),
+    unmount_agent_slugs: z.array(z.string()).optional().describe("Agent slugs to detach this skill from"),
+    priority: z.number().int().optional().describe("Routing priority when mounted on an agent"),
+    is_active: z.boolean().optional(),
+    change_description: z.string().optional().describe("Optional version note recorded in skill history"),
+  },
+  async ({ list_only, agent_slug_filter, ...payload }) => {
+    if (list_only) {
+      return asToolResult(
+        await kontaktRequest("GET", `/ai/skills${buildQuery({ agent_slug: agent_slug_filter })}`),
+      );
+    }
+    return asToolResult(await kontaktRequest("POST", "/ai/skills", payload));
+  },
 );
 
 server.tool(
@@ -426,43 +493,6 @@ server.tool(
     source: z.string().optional().describe("Where consent was captured, e.g. checkout_form"),
   },
   async (args) => asToolResult(await kontaktRequest("POST", "/consent", args)),
-);
-
-server.tool(
-  "kontakt_track_order",
-  "Record an ecommerce order for 7-day WhatsApp/AI revenue attribution and post-purchase journeys (POST /v1/orders).",
-  {
-    external_order_id: z.string().min(1).describe("Your store's unique order ID"),
-    total: z.number().describe("Order total amount"),
-    currency: z.string().default("USD").describe("3-letter ISO currency code"),
-    user_id: z.string().optional(),
-    email: z.string().email().optional(),
-    phone: z.string().optional(),
-    status: z.string().optional().describe("Order status, e.g. paid, fulfilled, refunded"),
-    items: z.array(z.record(z.unknown())).optional(),
-  },
-  async (args) => asToolResult(await kontaktRequest("POST", "/orders", args)),
-);
-
-server.tool(
-  "kontakt_get_wallet",
-  "Fetch a customer's loyalty/store-credit wallet balance in Kontakt (GET /v1/customers/{id}/wallet).",
-  {
-    customer_id: z.string().uuid().describe("Kontakt customer UUID"),
-  },
-  async ({ customer_id }) =>
-    asToolResult(await kontaktRequest("GET", `/customers/${encodeURIComponent(customer_id)}/wallet`)),
-);
-
-server.tool(
-  "kontakt_validate_code",
-  "Validate a promo or reward code issued by a Kontakt campaign (POST /v1/codes/validate).",
-  {
-    code: z.string().min(1).describe("Promo or reward code string"),
-    customer_id: z.string().uuid().optional(),
-    redeem: z.boolean().optional().default(false).describe("Set true to mark the code as redeemed"),
-  },
-  async (args) => asToolResult(await kontaktRequest("POST", "/codes/validate", args)),
 );
 
 async function main() {
