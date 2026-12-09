@@ -1,6 +1,6 @@
 {
   "name": "kontakt-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Official Model Context Protocol (MCP) server for Kontakt (usekontakt.com) - WhatsApp Cloud API (0% markup), OTP templates, Africa SMS Sender IDs, event journeys, and AI agents",
   "type": "module",
   "main": "dist/index.js",

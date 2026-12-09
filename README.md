@@ -1,35 +1,16 @@
-# Kontakt MCP Server (`kontakt-mcp`)
+# kontakt-mcp
 
-Official open-source **Model Context Protocol (MCP)** server for **[Kontakt](https://usekontakt.com)** (by Route Communications Limited), the customer engagement and AI agent platform for WhatsApp (Direct Meta Cloud API with **$0 Kontakt markup**), SMS, email, web chat, visual journeys, and a shared Forever-Thread inbox.
+Official Model Context Protocol (MCP) server for [Kontakt](https://usekontakt.com).
 
-Connect Claude Desktop, Cursor, Claude Code, Windsurf, or any MCP-compatible AI agent to your Kontakt workspace to send WhatsApp templates and OTPs, send carrier-approved SMS, trigger multi-channel journeys, upsert customers, check Africa/Nigeria SMS sender ID approvals, record consent, track orders, and validate reward codes.
+Build, debug, and operate your Kontakt workspace directly from Cursor, Claude Code, Claude Desktop, or any MCP-compatible agent without opening a dashboard.
 
-## Features and Exposed Tools
+## Install
 
-All 10 tools map directly to Kontakt's [Public REST API (`/v1`)](https://usekontakt.com/docs/developers/api-reference) ([OpenAPI 3.0 Spec](https://api.usekontakt.com/v1/docs/spec.json)):
+```bash
+npx -y kontakt-mcp
+```
 
-| Tool | Endpoint | Description |
-| --- | --- | --- |
-| `kontakt_ping` | `GET /v1/ping` | Verify API key and connectivity |
-| `kontakt_upsert_customer` | `POST /v1/customers` | Create or update customer profile, traits, and tags |
-| `kontakt_track_event` | `POST /v1/events` | Track event with idempotency and trigger visual journeys or two-way AI follow-ups |
-| `kontakt_send_whatsapp_template` | `POST /v1/messages/whatsapp` | Send approved Marketing, Utility, or Authentication OTP WhatsApp templates (Direct Meta 0% markup, 360dialog, Infobip) |
-| `kontakt_send_sms` | `POST /v1/messages/sms` | Send transactional or marketing SMS using registered sender IDs |
-| `kontakt_list_sms_senders` | `GET /v1/sms/senders` | Inspect registered SMS sender IDs with per-network approval status (MTN, Airtel, Glo, 9mobile) |
-| `kontakt_record_consent` | `POST /v1/consent` | Record per-channel opt-in or opt-out |
-| `kontakt_track_order` | `POST /v1/orders` | Record ecommerce order for 7-day revenue attribution |
-| `kontakt_get_wallet` | `GET /v1/customers/{id}/wallet` | Read customer loyalty wallet balance |
-| `kontakt_validate_code` | `POST /v1/codes/validate` | Validate or redeem campaign promo or reward codes |
-
-## Quickstart
-
-### 1. Get a Kontakt API Key
-
-Sign up free (30-day trial, no card required, plus $0/month Pay as you go fallback) at [usekontakt.com/signup](https://usekontakt.com/signup) and generate a key under **Settings -> API Keys**. Every plan includes the full `/v1` API with no tier gates.
-
-### 2. Configure in Cursor, Claude Desktop, or Windsurf (`npx`)
-
-Add this entry to `~/.cursor/mcp.json`, `claude_desktop_config.json`, or your MCP client settings:
+### Cursor / Claude Code / Claude Desktop
 
 ```json
 {
@@ -38,30 +19,59 @@ Add this entry to `~/.cursor/mcp.json`, `claude_desktop_config.json`, or your MC
       "command": "npx",
       "args": ["-y", "kontakt-mcp"],
       "env": {
-        "KONTAKT_API_KEY": "pk_live_your_key",
-        "KONTAKT_API_BASE_URL": "https://api.usekontakt.com/v1"
+        "KONTAKT_API_KEY": "pk_live_your_api_key"
       }
     }
   }
 }
 ```
 
-### Or build from source
+Generate a key in **Kontakt -> Settings -> API Keys**. Standard workspace API keys work across all tools; keys with explicit granular scopes only allow their configured permissions.
 
-```bash
-git clone https://github.com/ASB-Engineering/kontakt-mcp.git
-cd kontakt-mcp
-npm install
-npm run build
-```
+## Tools (26)
 
-Then point your MCP config `"command"` to `"node"` and `"args"` to `["/absolute/path/to/kontakt-mcp/dist/index.js"]`.
+### Discover & Debug
+- `kontakt_ping` - Check API key connectivity
+- `kontakt_workspace_overview` - Connected WhatsApp/SMS/email/web channels, credits, active agents and journeys, open inbox counts
+- `kontakt_list_templates` - List WhatsApp, email, and SMS templates with approval status and required variables
+- `kontakt_search_customers` - Search customers by phone/email/user_id/query or fetch one customer with tags, consent, and recent events
+- `kontakt_list_message_logs` - Inspect message delivery status and provider error codes
 
-## Why teams use Kontakt with AI agents
+### Build & Test AI Agents
+- `kontakt_list_agents` - List workspace AI agents, modes, and channel bindings
+- `kontakt_upsert_agent` - Create or update an AI agent by slug (persona, mode, channels, fallback)
+- `kontakt_add_knowledge` - Add a URL crawl or raw markdown/FAQ source to the AI knowledge base (or list sources)
+- `kontakt_upsert_tool` - Create or update custom HTTP integration tools for AI agents (or list tools)
+- `kontakt_test_agent` - Run an isolated playground turn against an agent and inspect its reply, routing, and audit trace
 
-- **Zero-markup Direct Meta Cloud API:** Free on Trial, Pay as you go ($0/month), and every paid plan. See [usekontakt.com/whatsapp-pricing](https://usekontakt.com/whatsapp-pricing) and live JSON pricing at [usekontakt.com/pricing.json](https://usekontakt.com/pricing.json).
-- **Two-way WhatsApp AI layer for Braze, MoEngage, and Customer.io:** Keep your campaign tool for email and triggers, and let Kontakt handle open-ended two-way WhatsApp replies plus shared inbox handoff.
-- **Node.js starter templates:** See [kontakt-whatsapp-ai-starters](https://github.com/ASB-Engineering/kontakt-whatsapp-ai-starters) for runnable WhatsApp OTP, Braze/MoEngage/Customer.io bridges, and custom HTTP AI tool servers.
+### Operate Inbox & Supervised Approvals
+- `kontakt_list_conversations` - Filter inbox conversations by queue (`needs_you`, `follow_up`, `done`), status, or channel
+- `kontakt_get_conversation` - Read a conversation's transcript and customer context
+- `kontakt_reply_conversation` - Send a team reply over WhatsApp/email/SMS/web/social or update status (`open`, `resolved`, `snoozed`)
+- `kontakt_review_ai_drafts` - List pending supervised AI reply drafts and approve (optionally edited) or reject them
+
+### Journeys
+- `kontakt_list_journeys` - List journeys with status and summary metrics
+- `kontakt_create_journey` - Compile and save a new journey as a `draft` with a setup checklist
+- `kontakt_toggle_journey` - Explicitly activate (with full graph validation) or pause a journey
+
+### Messaging, Ingestion & Growth
+- `kontakt_upsert_customer` - Create or update customer profiles, properties, and tags
+- `kontakt_track_event` - Record customer events and trigger journeys
+- `kontakt_send_whatsapp_template` - Send approved WhatsApp Marketing, Utility, or Authentication (OTP) templates (0% Kontakt markup on Direct Meta Cloud API)
+- `kontakt_send_sms` - Send transactional or marketing SMS with carrier-approved sender IDs
+- `kontakt_list_sms_senders` - Check SMS sender ID approval status per carrier network
+- `kontakt_record_consent` - Record channel opt-in or opt-out
+- `kontakt_track_order` - Track ecommerce orders for attribution and post-purchase journeys
+- `kontakt_get_wallet` - Read a customer's loyalty/store-credit balance
+- `kontakt_validate_code` - Validate or redeem campaign promo codes
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `KONTAKT_API_KEY` | Yes | - | Workspace API key (`pk_live_...`) |
+| `KONTAKT_API_BASE_URL` | No | `https://api.usekontakt.com/v1` | Override for self-hosted or staging environments |
 
 ## License
 
